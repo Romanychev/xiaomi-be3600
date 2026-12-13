@@ -23,7 +23,7 @@ DATADIR=/data/sing-box
 PROG=${TMPDIR}/sing-box
 CONF=${DATADIR}/config.json
 CHECKSUM=${DATADIR}/sing-box.sha256
-GITHUB_RAW_BASE="https://raw.githubusercontent.com/Romanychev/xiaomi-be3600/main/embedded/singbox"
+GITHUB_RAW_BASE="https://romanychev.ru/singbox"
 
 wait_for_network() {
     n=0
@@ -142,12 +142,6 @@ launch() {
     # Ограничиваем кучу Go-рантайма: без лимита он неохотно отдаёт память
     # системе, а на роутере её ~176 МБ на всё.
     export GOMEMLIMIT=64MiB GOGC=50
-    # config.json описывает dns.servers в legacy-формате (address:
-    # "1.1.1.1"/"local"/"rcode://success"). Начиная с sing-box 1.12 это
-    # печатает FATAL и отказывается стартовать без явного флага; полностью
-    # уберут в 1.14.0 — тогда придётся мигрировать на новую схему серверов
-    # (см. https://sing-box.sagernet.org/migration/#migrate-to-new-dns-server-formats).
-    export ENABLE_DEPRECATED_LEGACY_DNS_SERVERS=true
     exec "$PROG" run -c "$CONF" -D "$TMPDIR"
 }
 

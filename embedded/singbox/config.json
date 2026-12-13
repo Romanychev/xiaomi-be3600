@@ -5,23 +5,18 @@
   "dns": {
     "servers": [
       {
+        "type": "local",
         "tag": "dns_direct",
-        "address": "local",
-        "strategy": "prefer_ipv4",
         "detour": "direct"
       },
       {
+        "type": "udp",
         "tag": "dns_proxy",
-        "address": "1.1.1.1",
-        "address_resolver": "dns_direct",
-        "strategy": "prefer_ipv4",
+        "server": "1.1.1.1",
         "detour": "mainSelector"
-      },
-      {
-        "tag": "dns_block",
-        "address": "rcode://success"
       }
-    ]
+    ],
+    "strategy": "prefer_ipv4"
   },
   "inbounds": [
     {

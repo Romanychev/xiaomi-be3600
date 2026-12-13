@@ -37,9 +37,14 @@ git clone --depth 1 --branch "$REF" "$REPO_URL" "$WORKDIR/sing-box"
 cd "$WORKDIR/sing-box"
 
 # Собираем slim-вход: оригинальные cmd-файлы + наш реестр вместо include.
+# cmd_netns_holder.go/cmd_run_userns_*.go добавлены в sing-box 1.14.0 вместе
+# с network namespace support — cmd_run.go зовёт commandNetnsHolder и
+# runInUserNamespaceIfNeeded, определённые там, а не в самом cmd_run.go.
 mkdir -p cmd/sing-box-slim
 cp cmd/sing-box/main.go cmd/sing-box/cmd.go cmd/sing-box/cmd_run.go \
-   cmd/sing-box/cmd_check.go cmd/sing-box/cmd_version.go cmd/sing-box-slim/
+   cmd/sing-box/cmd_check.go cmd/sing-box/cmd_version.go \
+   cmd/sing-box/cmd_netns_holder.go cmd/sing-box/cmd_run_userns_linux.go \
+   cmd/sing-box/cmd_run_userns_other.go cmd/sing-box-slim/
 # Тег ignore исключает файл из сборки самого be3600 — здесь срезаем его.
 sed 's|^//go:build ignore$||' "$ROOT_DIR/scripts/singbox-slim/slim_include.go" \
     > cmd/sing-box-slim/slim_include.go

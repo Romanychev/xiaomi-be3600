@@ -13,15 +13,14 @@ package main
 
 import (
 	"context"
-	"net"
 
 	box "github.com/sagernet/sing-box"
 	"github.com/sagernet/sing-box/adapter"
+	"github.com/sagernet/sing-box/adapter/certificate"
 	"github.com/sagernet/sing-box/adapter/endpoint"
 	"github.com/sagernet/sing-box/adapter/inbound"
 	"github.com/sagernet/sing-box/adapter/outbound"
 	"github.com/sagernet/sing-box/adapter/service"
-	"github.com/sagernet/sing-box/common/urltest"
 	"github.com/sagernet/sing-box/dns"
 	"github.com/sagernet/sing-box/dns/transport"
 	"github.com/sagernet/sing-box/dns/transport/hosts"
@@ -36,12 +35,10 @@ import (
 	"github.com/sagernet/sing-box/protocol/mixed"
 	"github.com/sagernet/sing-box/protocol/tun"
 	"github.com/sagernet/sing-box/protocol/vless"
-	N "github.com/sagernet/sing/common/network"
-	"github.com/sagernet/sing/common/observable"
 )
 
 func slimContext(ctx context.Context) context.Context {
-	return box.Context(ctx, slimInboundRegistry(), slimOutboundRegistry(), endpoint.NewRegistry(), slimDNSTransportRegistry(), service.NewRegistry())
+	return box.Context(ctx, slimInboundRegistry(), slimOutboundRegistry(), endpoint.NewRegistry(), slimDNSTransportRegistry(), service.NewRegistry(), certificate.NewRegistry())
 }
 
 func slimInboundRegistry() *inbound.Registry {
@@ -67,36 +64,23 @@ func slimOutboundRegistry() *outbound.Registry {
 // обновляется автоматически при загрузке. Без зарегистрированного
 // конструктора box.New падает и sing-box уходит в краш-луп. Заглушка
 // принимает такой конфиг и просто не поднимает API-сервер.
+//
+// С sing-box 1.14 конструктор возвращает adapter.LifecycleService вместо
+// снятого адаптера adapter.ClashServer — интерфейс сузился до Name/Start/Close.
 func init() {
 	experimental.RegisterClashServerConstructor(newClashServerStub)
 }
 
-type clashServerStub struct {
-	historyStorage adapter.URLTestHistoryStorage
-}
+type clashServerStub struct{}
 
-func newClashServerStub(ctx context.Context, logFactory log.ObservableFactory, options option.ClashAPIOptions) (adapter.ClashServer, error) {
+func newClashServerStub(ctx context.Context, logFactory log.ObservableFactory, options option.ClashAPIOptions) (adapter.LifecycleService, error) {
 	logFactory.NewLogger("clash-api").Warn("clash api is not included in this slim build, ignoring experimental.clash_api")
-	return &clashServerStub{historyStorage: urltest.NewHistoryStorage()}, nil
+	return &clashServerStub{}, nil
 }
 
-func (s *clashServerStub) Name() string                                            { return "clash server (stub)" }
-func (s *clashServerStub) Start(stage adapter.StartStage) error                    { return nil }
-func (s *clashServerStub) Close() error                                            { return nil }
-func (s *clashServerStub) Mode() string                                            { return "Rule" }
-func (s *clashServerStub) ModeList() []string                                      { return []string{"Rule"} }
-func (s *clashServerStub) SetModeUpdateHook(hook *observable.Subscriber[struct{}]) {}
-func (s *clashServerStub) HistoryStorage() adapter.URLTestHistoryStorage {
-	return s.historyStorage
-}
-
-func (s *clashServerStub) RoutedConnection(ctx context.Context, conn net.Conn, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) net.Conn {
-	return conn
-}
-
-func (s *clashServerStub) RoutedPacketConnection(ctx context.Context, conn N.PacketConn, metadata adapter.InboundContext, matchedRule adapter.Rule, matchOutbound adapter.Outbound) N.PacketConn {
-	return conn
-}
+func (s *clashServerStub) Name() string                         { return "clash server (stub)" }
+func (s *clashServerStub) Start(stage adapter.StartStage) error { return nil }
+func (s *clashServerStub) Close() error                         { return nil }
 
 func slimDNSTransportRegistry() *dns.TransportRegistry {
 	registry := dns.NewTransportRegistry()
